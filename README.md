@@ -5,7 +5,7 @@
 [![CI](https://github.com/kopebax/tv-ambilight/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kopebax/tv-ambilight/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/kopebax/tv-ambilight?color=blue)](LICENSE)
 [![Status: experimental](https://img.shields.io/badge/status-experimental-orange)](#what-works)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](#requirements)
+[![Haskell](https://img.shields.io/badge/Haskell-GHC%209.6-5e5086?logo=haskell&logoColor=white)](#development)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-555?logo=linux&logoColor=white)](#requirements)
 [![Android TV over ADB](https://img.shields.io/badge/Android%20TV-ADB-3ddc84?logo=android&logoColor=white)](#how-it-works)
 [![LED: Magic Home A3](https://img.shields.io/badge/LED-Magic%20Home%20A3-e91e63)](#requirements)
@@ -28,7 +28,7 @@ The project is experimental and was tested on one setup: a Sharp AQUOS TV with A
 
 ## Requirements
 
-- Linux with Python 3.11 or newer
+- Linux, x86_64 for the ready-made program (other machines can [build it](#development))
 - `adb` and `ffmpeg` 5.1 or newer (Arch: `android-tools ffmpeg`, Debian/Ubuntu: `adb ffmpeg`)
 - an Android TV with ADB debugging over the network enabled
 - an addressable LED strip on a Magic Home **A3** controller
@@ -38,14 +38,14 @@ The project is experimental and was tested on one setup: a Sharp AQUOS TV with A
 ```bash
 git clone https://github.com/kopebax/tv-ambilight.git
 cd tv-ambilight
-python3 -m venv venv
-venv/bin/pip install -r requirements.txt
+mkdir -p bin
+curl -fsSL https://github.com/kopebax/tv-ambilight/releases/latest/download/tv-ambilight-linux-x86_64.tar.gz | tar -xz -C bin
 ```
 
 Try it without a TV or a strip first. This decodes a generated picture and prints the frame rate until you press Ctrl+C:
 
 ```bash
-venv/bin/python tv_ambilight.py --test --no-led
+bin/tv-ambilight --test --no-led
 ```
 
 Then set the addresses and allow the connection on the TV:
@@ -71,7 +71,7 @@ adb connect 192.0.2.10:5555     # your TV's address; accept the prompt on the TV
 | `--smoothing` | `0.25` | smoothing time constant in seconds |
 | `--size` | `320x180` | capture resolution |
 
-`tv_ambilight.py --help` lists all options, including `--tv`, `--led` and `--pixels`, which override `config`.
+`bin/tv-ambilight --help` lists all options, including `--tv`, `--led` and `--pixels`, which override `config`.
 
 If the strip was off, it is turned on at start and off again at exit.
 
@@ -86,23 +86,33 @@ your-user ALL=(root) NOPASSWD: /usr/bin/systemctl stop my-led-service, /usr/bin/
 ## How it works
 
 ```
-TV ── adb exec-out screenrecord (H.264) ──► ffmpeg ──► 70×8 thumbnail ──► LED colours ──► A3 (flux_led)
+TV ── adb exec-out screenrecord (H.264) ──► ffmpeg ──► 70×8 thumbnail ──► LED colours ──► A3 controller
 ```
 
 - ffmpeg scales each frame down to one column per LED and 8 rows. Dark pixels are skipped, so letterbox bars do not dull the colours.
 - Colours are blurred slightly along the strip and smoothed over time.
 - A frame is sent only when the controller has taken the previous ones, so the strip does not lag behind.
+- The controller is driven directly over TCP, with the messages of the [flux_led](https://github.com/Danielhiversen/flux_led) library.
 - Android ends `screenrecord` after 180 s. It is restarted automatically, with a gap of about a second.
 
 ADB gives full control over the TV. Enable network debugging only on a network you trust.
 
 ## Development
 
+TV Ambilight is written in Haskell. Build it with GHC 9.6 and cabal 3.10 (for example from [GHCup](https://www.haskell.org/ghcup/)):
+
+```bash
+cabal build
+cabal install --installdir=bin --install-method=copy --overwrite-policy=always   # into bin/, where ambilight looks
+```
+
 The tests need neither a TV nor a strip. The decoding test is skipped without `ffmpeg`.
 
 ```bash
-python3 -m unittest discover tests
+cabal test
 ```
+
+`scripts/build-release.sh` builds the release archive in Docker.
 
 Adding `-probesize 32 -analyzeduration 0` to reduce latency does not work: ffmpeg then fails to detect the stream.
 

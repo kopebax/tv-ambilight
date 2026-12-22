@@ -1,17 +1,15 @@
 #!/bin/bash
-# Runs tv_ambilight.py in the background. Settings: the "config" file next to this script.
+# Runs tv-ambilight in the background. Settings: the "config" file next to this script.
 D="$(dirname "$(readlink -f "$0")")"; PID="$D/pid"; LOG="$D/log.txt"
 # shellcheck source=/dev/null
 if [ -f "$D/config" ]; then set -a; . "$D/config"; set +a; fi
-if [ -z "$PYTHON" ]; then
-  PYTHON=python3
-  [ -x "$D/venv/bin/python" ] && PYTHON="$D/venv/bin/python"
-fi
+BIN="$D/bin/tv-ambilight"
+[ -x "$BIN" ] || BIN=tv-ambilight
 running() { [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; }
 case "$1" in
   start) shift
     running && { echo "Already running (PID $(cat "$PID"))."; exit 0; }
-    setsid nohup "$PYTHON" "$D/tv_ambilight.py" "$@" >"$LOG" 2>&1 </dev/null &
+    setsid nohup "$BIN" "$@" >"$LOG" 2>&1 </dev/null &
     echo $! >"$PID"; sleep 4; tail -n 5 "$LOG"
     running || { rm -f "$PID"; echo "Failed to start."; exit 1; } ;;
   stop)
@@ -20,7 +18,7 @@ case "$1" in
     for _ in $(seq 1 20); do running || break; sleep 0.5; done
     if running; then
       echo "Did not exit, killing it."; kill -KILL "$(cat "$PID")"
-      # the script had no chance to bring the paused service back
+      # the program had no chance to bring the paused service back
       grep -q ' stopped for now\.$' "$LOG" && sudo -n systemctl start "$PAUSE_SERVICE"
     fi
     rm -f "$PID"; tail -n 3 "$LOG" ;;

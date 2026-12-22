@@ -1,6 +1,6 @@
-__pycache__/
-*.pyc
-venv/
+dist-newstyle/
+bin/
+release/
 pid
 log.txt
 config

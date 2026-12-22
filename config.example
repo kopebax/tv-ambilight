@@ -4,5 +4,3 @@ LED=192.0.2.20
 PIXELS=70
 # systemd service that also drives the strip, stopped while Ambilight runs
 #PAUSE_SERVICE=my-led-service
-# Python with flux_led; default: venv/bin/python, then python3
-#PYTHON=/path/to/venv/bin/python

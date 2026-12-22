@@ -1,0 +1,67 @@
+cabal-version:      3.0
+name:               tv-ambilight
+version:            1.0.0
+synopsis:           An LED strip in the colours of an Android TV screen
+description:
+  Reads the TV picture over ADB, scales it down with ffmpeg and drives a
+  Magic Home A3 LED controller over Wi-Fi.
+category:           Home Automation
+license:            MIT
+license-file:       LICENSE
+author:             kopebax
+build-type:         Simple
+tested-with:        GHC ==9.6.6
+extra-doc-files:    README.md
+
+common shared
+  default-language:   GHC2021
+  default-extensions: LambdaCase
+  ghc-options:        -Wall -Wcompat -Wincomplete-uni-patterns -Wincomplete-record-updates
+
+library
+  import:          shared
+  hs-source-dirs:  src
+  exposed-modules:
+    Ambilight.A3
+    Ambilight.Capture
+    Ambilight.Colour
+    Ambilight.Log
+  build-depends:
+    , array       >=0.5 && <0.6
+    , base        >=4.18 && <5
+    , bytestring  >=0.11 && <0.13
+    , network     >=3.1 && <3.3
+    , process     ^>=1.6
+    , stm         ^>=2.5
+    , time        >=1.12 && <1.15
+    , unix        ^>=2.8
+
+executable tv-ambilight
+  import:         shared
+  hs-source-dirs: app
+  main-is:        Main.hs
+  ghc-options:    -threaded -rtsopts=ignoreAll
+  build-depends:
+    , base
+    , bytestring
+    , directory             ^>=1.3
+    , optparse-applicative  >=0.18 && <0.20
+    , process
+    , stm
+    , tv-ambilight
+    , unix
+
+test-suite spec
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is:        Main.hs
+  ghc-options:    -threaded
+  build-depends:
+    , base
+    , bytestring
+    , directory
+    , network
+    , tasty         >=1.4 && <1.6
+    , tasty-hunit   ^>=0.10
+    , tv-ambilight
