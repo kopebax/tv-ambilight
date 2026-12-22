@@ -1,4 +1,4 @@
-# TV Ambilight
+# TV Ambilight (experimental)
 
 <p align="center"><img src="assets/logo.png" alt="TV Ambilight logo" width="220"></p>
 
